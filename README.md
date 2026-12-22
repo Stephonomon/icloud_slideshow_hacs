@@ -16,7 +16,7 @@ Turn any **public iCloud Shared Album** into a Home Assistant camera entity that
 - ⚙️ **Fully UI-configured** via the Home Assistant integrations panel
 - 🔄 Adjustable rotation interval (5 s → 24 h, default 15 s)
 - 🖼️ Selectable image quality (Original / Medium / Small)
-- 🚫 Automatically skips videos — images only
+- 🎬 Optional **video playback** — muted, in the bundled card (off by default)
 - 💾 Caches album metadata to minimize API calls
 - 🔒 No Apple sign-in required — works with any public shared album URL
 
@@ -114,6 +114,22 @@ progress_color: rgba(255, 255, 255, 0.85)
 transition: 1200
 ```
 
+### Videos
+
+Videos are skipped by default. To play them, turn on **Include videos** in the
+integration's options. Then:
+
+- Videos play muted in the slideshow card, using Apple's 720p copy (360p if
+  there is no 720p).
+- Each video gets the same time on screen as a photo. Longer ones are cut off
+  at the rotation interval and shorter ones loop.
+- If a video can't play, its still frame stays up until the next rotation.
+- Nothing is streamed while the page is hidden.
+- Built-in cards show the still frame only.
+
+The browser streams videos straight from Apple, so the device showing the
+dashboard needs internet access.
+
 ### Built-in cards
 
 The standard cards still work if you prefer them:
@@ -133,7 +149,10 @@ automations from it:
 | Attribute | Description |
 |-----------|-------------|
 | `photo_count` | Number of images in the album. |
-| `current_guid` | GUID of the photo on screen. |
+| `video_count` | Number of videos in the rotation (`0` when videos are off). |
+| `current_guid` | GUID of the photo or video on screen. |
+| `media_type` | `image` or `video`. |
+| `video_url` | Signed, short-lived link to the current video, or `null`. Not kept in history. |
 | `rotation_interval` | Configured interval, in seconds. |
 | `last_change` | ISO timestamp of the current photo's arrival. |
 | `next_change` | ISO timestamp of the next rotation. |
@@ -142,7 +161,7 @@ automations from it:
 
 ## 🔄 Changing Settings
 
-You can update the rotation interval, slideshow mode, or image quality at any time **without removing the integration**:
+You can update the rotation interval, slideshow mode, image quality, or video setting at any time **without removing the integration**:
 
 1. Go to **Settings → Devices & Services**.
 2. Find **iCloud Shared Album** and click **Configure**.
@@ -185,7 +204,7 @@ Apple's CDN URLs expire (~24 hours), so fresh URLs are fetched on every rotation
 | "Unable to reach iCloud" during setup | Check the URL. Make sure **Public Website** is enabled on the album. |
 | Camera shows a broken image | The album may be empty or Apple's API returned an error. Check logs. |
 | Photos stop rotating | Verify your internet connection. Check HA logs for `icloud_shared_album`. |
-| Only seeing one photo | There may be only one image in the album, or the album has only videos. |
+| Only seeing one photo | There may be only one image in the album, or the album has only videos and **Include videos** is off. |
 | Card doesn't appear in the picker | Hard-refresh the browser (Ctrl/Cmd + Shift + R) so the card script loads. |
 | Card still missing after a refresh | **Restart** Home Assistant — the card's static path can only be registered at startup, so reloading the integration is not enough. |
 | Want to force a refresh | Reload the integration: **Settings → Devices & Services → ⋮ → Reload**. |

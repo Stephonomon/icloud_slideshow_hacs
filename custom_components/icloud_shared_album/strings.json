@@ -9,20 +9,22 @@
           "album_url": "iCloud Shared Album URL",
           "scan_interval": "Photo rotation interval (seconds)",
           "slideshow_mode": "Slideshow mode",
-          "image_quality": "Image quality"
+          "image_quality": "Image quality",
+          "include_videos": "Include videos"
         },
         "data_description": {
           "name": "A friendly name for this album, e.g. \"Family Photos\" or \"Living Room Slideshow\". Leave blank to auto-generate one.",
           "album_url": "The full link from iCloud Photos — starts with icloud.com/sharedalbum and ends with the album token after the # symbol.",
           "scan_interval": "How often (in seconds) the displayed photo rotates. Minimum 5 s, default 15 s.",
           "slideshow_mode": "Whether photos are shown in a random order or sequentially.",
-          "image_quality": "Larger sizes look better but take longer to download."
+          "image_quality": "Larger sizes look better but take longer to download.",
+          "include_videos": "Also play the album's videos, muted, in the iCloud Slideshow card. Other cards show a still frame instead."
         }
       }
     },
     "error": {
       "invalid_url": "Could not extract a token from this URL. Paste the full iCloud Shared Album link.",
-      "no_photos": "The album appears to be empty or contains only videos.",
+      "no_photos": "The album appears to be empty or contains only videos. To use a videos-only album, turn on Include videos.",
       "cannot_connect": "Unable to reach iCloud. Check the URL and your internet connection."
     },
     "abort": {
@@ -36,12 +38,14 @@
         "data": {
           "scan_interval": "Photo rotation interval (seconds)",
           "slideshow_mode": "Slideshow mode",
-          "image_quality": "Image quality"
+          "image_quality": "Image quality",
+          "include_videos": "Include videos"
         },
         "data_description": {
           "scan_interval": "How often (in seconds) the displayed photo rotates. Minimum 5 s, default 15 s.",
           "slideshow_mode": "Whether photos are shown in a random order or sequentially.",
-          "image_quality": "Larger sizes look better but take longer to download."
+          "image_quality": "Larger sizes look better but take longer to download.",
+          "include_videos": "Also play the album's videos, muted, in the iCloud Slideshow card. Other cards show a still frame instead."
         }
       }
     }

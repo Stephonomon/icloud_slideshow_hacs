@@ -3,12 +3,13 @@
  *
  * Renders the rotating camera image with a thin progress bar showing how long
  * is left before the next photo, and a fullscreen mode that keeps rotating.
+ * When the album item is a video, it plays muted over its still frame.
  *
  * Shipped with the icloud_shared_album integration and registered
  * automatically — no Lovelace resource entry needed.
  */
 
-const CARD_VERSION = "1.2.2";
+const CARD_VERSION = "1.3.0";
 const CARD_TAG = "icloud-slideshow-card";
 
 const DEFAULTS = {
@@ -87,6 +88,7 @@ const TEMPLATE = `
     <div class="frame" id="frame">
       <img class="layer" id="layer-a" alt="">
       <img class="layer" id="layer-b" alt="">
+      <video class="layer" id="video" muted loop playsinline></video>
       <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
       <div class="message" id="message" hidden></div>
     </div>
@@ -101,6 +103,9 @@ class ICloudSlideshowCard extends HTMLElement {
     this._raf = null;
     this._src = null;
     this._front = null;
+    this._videoUrl = null;
+    this._videoTimer = null;
+    this._onVisibility = () => this._syncVideo();
     this._windowStart = null;
     this._windowEnd = null;
   }
@@ -138,10 +143,14 @@ class ICloudSlideshowCard extends HTMLElement {
 
   connectedCallback() {
     this._startTicking();
+    document.addEventListener("visibilitychange", this._onVisibility);
+    this._syncVideo();
   }
 
   disconnectedCallback() {
     this._stopTicking();
+    document.removeEventListener("visibilitychange", this._onVisibility);
+    this._syncVideo();
   }
 
   // ------------------------------------------------------------------
@@ -155,6 +164,15 @@ class ICloudSlideshowCard extends HTMLElement {
     this._frame = $("frame");
     this._a = $("layer-a");
     this._b = $("layer-b");
+    this._video = $("video");
+    // The muted attribute is ignored on markup inserted by script, and
+    // browsers only allow autoplay when the property is set.
+    this._video.muted = true;
+    // Only cover the still frame once frames are actually being drawn.
+    this._video.addEventListener("playing", () => {
+      if (this._video.hasAttribute("src")) this._video.classList.add("show");
+    });
+    this._video.addEventListener("error", () => this._unloadVideo());
     this._progress = $("progress");
     this._bar = $("bar");
     this._message = $("message");
@@ -210,7 +228,7 @@ class ICloudSlideshowCard extends HTMLElement {
     this._showMessage(null);
 
     const changed = picture !== this._src;
-    if (changed) this._swap(picture);
+    if (changed) this._swap(picture, stateObj.attributes.video_url || null);
     this._syncTiming(stateObj.attributes, changed);
   }
 
@@ -219,7 +237,7 @@ class ICloudSlideshowCard extends HTMLElement {
     if (text) this._message.textContent = text;
   }
 
-  _swap(src) {
+  _swap(src, videoUrl) {
     this._src = src;
     const incoming = this._front === this._a ? this._b : this._a;
     const outgoing = this._front;
@@ -228,12 +246,65 @@ class ICloudSlideshowCard extends HTMLElement {
       incoming.classList.add("show");
       if (outgoing && outgoing !== incoming) outgoing.classList.remove("show");
       this._front = incoming;
+      this._setVideo(videoUrl);
     };
     incoming.onerror = () => {
       // Keep the previous photo on screen rather than flashing a broken image.
       incoming.onload = null;
+      this._setVideo(videoUrl);
     };
     incoming.src = src;
+  }
+
+  // ------------------------------------------------------------------
+  // Video
+  // ------------------------------------------------------------------
+
+  _setVideo(url) {
+    // The picture URL also changes when Home Assistant renews its access
+    // token, so don't restart a video that is already the current one.
+    if (url === this._videoUrl) return;
+    this._videoUrl = url;
+    this._syncVideo();
+  }
+
+  /**
+   * Make the <video> element match the current item.
+   *
+   * Nothing is loaded while the page is hidden or the card is detached, so a
+   * kiosk with its screen off doesn't keep streaming.
+   */
+  _syncVideo() {
+    if (!this._video) return;
+    clearTimeout(this._videoTimer);
+
+    const start = () => {
+      this._unloadVideo();
+      const url = this._videoUrl;
+      if (!url || document.hidden || !this.isConnected) return;
+      this._video.src = url;
+      this._video.play().catch(() => {
+        // Blocked or unplayable: leave the still frame up until the next item.
+        if (this._video.getAttribute("src") === url) this._unloadVideo();
+      });
+    };
+
+    if (this._video.classList.contains("show") && !document.hidden && this.isConnected) {
+      // Let the outgoing video fade before its frames are thrown away.
+      this._video.classList.remove("show");
+      this._videoTimer = setTimeout(start, Number(this._config.transition) || 0);
+    } else {
+      start();
+    }
+  }
+
+  /** Hide the video and release its decoder and buffers. */
+  _unloadVideo() {
+    this._video.classList.remove("show");
+    if (!this._video.hasAttribute("src")) return;
+    this._video.pause();
+    this._video.removeAttribute("src");
+    this._video.load();
   }
 
   /**
