@@ -11,9 +11,12 @@ from .const import (
     ICLOUD_BASE_HOST,
     ICLOUD_WEBSTREAM_PATH,
     ICLOUD_WEBASSETURLS_PATH,
+    MEDIA_TYPE_VIDEO,
+    POSTER_DERIVATIVE,
     QUALITY_ORIGINAL,
     QUALITY_MEDIUM,
     QUALITY_SMALL,
+    VIDEO_DERIVATIVES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,6 +37,11 @@ def extract_token(url_or_token: str) -> str | None:
     return None
 
 
+def is_video(item: dict[str, Any]) -> bool:
+    """Return True if an album item is a video."""
+    return item.get("mediaAssetType") == MEDIA_TYPE_VIDEO
+
+
 class ICloudSharedAlbumAPI:
     """Async client for Apple's undocumented iCloud shared album APIs."""
 
@@ -46,20 +54,30 @@ class ICloudSharedAlbumAPI:
     # Public helpers
     # ------------------------------------------------------------------
 
-    async def async_get_album(self) -> list[dict[str, Any]]:
-        """Fetch the album's webstream and return only image items (no videos)."""
+    async def async_get_album(
+        self, include_videos: bool = False
+    ) -> list[dict[str, Any]]:
+        """Fetch the album's webstream and return the items to show.
+
+        Videos are left out unless requested, and even then only those with
+        both a still frame and a web-playable copy are returned.
+        """
         url = self._webstream_url()
         data = await self._post(url, {"streamCtag": None})
 
         photos: list[dict] = data.get("photos", [])
-        images = [p for p in photos if p.get("mediaAssetType") != "video"]
+        items = [
+            p
+            for p in photos
+            if not is_video(p) or (include_videos and self._is_playable(p))
+        ]
         _LOGGER.debug(
-            "iCloud album %s: %d total items, %d images",
+            "iCloud album %s: %d total items, %d usable",
             self._token[:8],
             len(photos),
-            len(images),
+            len(items),
         )
-        return images
+        return items
 
     async def async_get_asset_url(
         self, photo: dict[str, Any], quality: str = QUALITY_ORIGINAL
@@ -82,6 +100,25 @@ class ICloudSharedAlbumAPI:
         data = await self._post(url, {"photoGuids": [guid]})
 
         return self._parse_asset_url(data, checksum)
+
+    async def async_get_video_urls(
+        self, video: dict[str, Any]
+    ) -> tuple[str | None, str | None]:
+        """Return fresh signed CDN URLs for a video as (still frame, video)."""
+        derivatives: dict = video.get("derivatives", {})
+        poster = self._derivative_checksum(derivatives, POSTER_DERIVATIVE)
+        playable = self._video_checksum(derivatives)
+
+        data = await self._post(
+            self._webasseturls_url(), {"photoGuids": [video.get("photoGuid")]}
+        )
+        # Look each checksum up strictly: the parser's "first item" fallback
+        # could otherwise hand back the still frame as the video, or vice versa.
+        items: dict = data.get("items", {})
+        return (
+            self._parse_asset_url(data, poster) if poster in items else None,
+            self._parse_asset_url(data, playable) if playable in items else None,
+        )
 
     async def async_download_image(self, cdn_url: str) -> bytes | None:
         """Download raw image bytes from a CDN URL."""
@@ -143,6 +180,29 @@ class ICloudSharedAlbumAPI:
         except Exception as exc:
             _LOGGER.error("iCloud API request failed for %s: %s", url, exc)
             raise
+
+    @staticmethod
+    def _derivative_checksum(derivatives: dict, key: str) -> str | None:
+        """Return the checksum of a named derivative, if present."""
+        derivative = derivatives.get(key)
+        return derivative.get("checksum") if isinstance(derivative, dict) else None
+
+    @classmethod
+    def _video_checksum(cls, derivatives: dict) -> str | None:
+        """Return the checksum of the best web-playable video derivative."""
+        for key in VIDEO_DERIVATIVES:
+            if checksum := cls._derivative_checksum(derivatives, key):
+                return checksum
+        return None
+
+    @classmethod
+    def _is_playable(cls, video: dict[str, Any]) -> bool:
+        """Return True if a video has both a still frame and a playable copy."""
+        derivatives: dict = video.get("derivatives", {})
+        return bool(
+            cls._derivative_checksum(derivatives, POSTER_DERIVATIVE)
+            and cls._video_checksum(derivatives)
+        )
 
     @staticmethod
     def _pick_checksum(derivatives: dict, quality: str) -> str | None:

@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -24,9 +25,11 @@ from .api import ICloudSharedAlbumAPI, extract_token
 from .const import (
     CONF_ALBUM_URL,
     CONF_IMAGE_QUALITY,
+    CONF_INCLUDE_VIDEOS,
     CONF_NAME,
     CONF_SCAN_INTERVAL,
     CONF_SLIDESHOW_MODE,
+    DEFAULT_INCLUDE_VIDEOS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_SCAN_INTERVAL,
@@ -98,6 +101,9 @@ def _user_schema(
             )
         )
     )
+    fields[vol.Optional(CONF_INCLUDE_VIDEOS, default=defaults.get(CONF_INCLUDE_VIDEOS, DEFAULT_INCLUDE_VIDEOS))] = (
+        BooleanSelector()
+    )
     return vol.Schema(fields)
 
 
@@ -133,8 +139,9 @@ class ICloudSharedAlbumConfigFlow(
                 # Validate by fetching the album
                 session = async_get_clientsession(self.hass)
                 api = ICloudSharedAlbumAPI(session, token)
+                include_videos = user_input.get(CONF_INCLUDE_VIDEOS, DEFAULT_INCLUDE_VIDEOS)
                 try:
-                    photos = await api.async_get_album()
+                    photos = await api.async_get_album(include_videos)
                 except Exception:  # noqa: BLE001
                     errors["base"] = "cannot_connect"
                 else:
@@ -151,6 +158,7 @@ class ICloudSharedAlbumConfigFlow(
                                 CONF_SCAN_INTERVAL: scan_interval,
                                 CONF_SLIDESHOW_MODE: user_input.get(CONF_SLIDESHOW_MODE, MODE_RANDOM),
                                 CONF_IMAGE_QUALITY: user_input.get(CONF_IMAGE_QUALITY, QUALITY_ORIGINAL),
+                                CONF_INCLUDE_VIDEOS: include_videos,
                             },
                         )
 
@@ -178,7 +186,7 @@ class ICloudSharedAlbumConfigFlow(
 
 
 class ICloudSharedAlbumOptionsFlow(config_entries.OptionsFlow):
-    """Allow changing interval, mode, and quality without re-adding the entry."""
+    """Allow changing interval, mode, quality, and videos without re-adding the entry."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         self._config_entry = config_entry
@@ -203,6 +211,10 @@ class ICloudSharedAlbumOptionsFlow(config_entries.OptionsFlow):
             CONF_IMAGE_QUALITY: self._config_entry.options.get(
                 CONF_IMAGE_QUALITY,
                 self._config_entry.data.get(CONF_IMAGE_QUALITY, QUALITY_ORIGINAL),
+            ),
+            CONF_INCLUDE_VIDEOS: self._config_entry.options.get(
+                CONF_INCLUDE_VIDEOS,
+                self._config_entry.data.get(CONF_INCLUDE_VIDEOS, DEFAULT_INCLUDE_VIDEOS),
             ),
         }
 

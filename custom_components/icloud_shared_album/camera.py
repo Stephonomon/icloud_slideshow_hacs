@@ -13,9 +13,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     ATTR_CURRENT_GUID,
     ATTR_LAST_CHANGE,
+    ATTR_MEDIA_TYPE,
     ATTR_NEXT_CHANGE,
     ATTR_PHOTO_COUNT,
     ATTR_ROTATION_INTERVAL,
+    ATTR_VIDEO_COUNT,
+    ATTR_VIDEO_URL,
     DOMAIN,
 )
 from .coordinator import ICloudAlbumCoordinator
@@ -38,6 +41,8 @@ class ICloudAlbumCamera(CoordinatorEntity[ICloudAlbumCoordinator], Camera):
     _attr_name = None  # Entity name = device name
     _attr_is_streaming = False
     _attr_icon = "mdi:image-multiple"
+    # Signed, short-lived and different every time: useless in history.
+    _unrecorded_attributes = frozenset({ATTR_VIDEO_URL})
 
     def __init__(
         self,
@@ -105,7 +110,10 @@ class ICloudAlbumCamera(CoordinatorEntity[ICloudAlbumCoordinator], Camera):
 
         return {
             ATTR_PHOTO_COUNT: data.get(ATTR_PHOTO_COUNT),
+            ATTR_VIDEO_COUNT: data.get(ATTR_VIDEO_COUNT),
             ATTR_CURRENT_GUID: data.get(ATTR_CURRENT_GUID),
+            ATTR_MEDIA_TYPE: data.get(ATTR_MEDIA_TYPE),
+            ATTR_VIDEO_URL: data.get(ATTR_VIDEO_URL),
             ATTR_ROTATION_INTERVAL: interval,
             ATTR_LAST_CHANGE: last_change.isoformat() if last_change else None,
             ATTR_NEXT_CHANGE: (
