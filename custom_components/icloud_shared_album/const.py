@@ -9,6 +9,7 @@ CONF_SCAN_INTERVAL = "scan_interval"
 CONF_SLIDESHOW_MODE = "slideshow_mode"
 CONF_IMAGE_QUALITY = "image_quality"
 CONF_INCLUDE_VIDEOS = "include_videos"
+CONF_VIDEO_FREQUENCY = "video_frequency"
 
 # Slideshow modes
 MODE_RANDOM = "random"
@@ -24,6 +25,8 @@ DEFAULT_SCAN_INTERVAL = 15          # seconds between photo rotations
 MIN_SCAN_INTERVAL = 5               # fastest rotation the config flow allows
 MAX_SCAN_INTERVAL = 86400           # slowest rotation the config flow allows
 DEFAULT_INCLUDE_VIDEOS = False      # videos are opt-in
+DEFAULT_VIDEO_FREQUENCY = 0         # every Nth item is a video; 0 = no fixed spacing
+MAX_VIDEO_FREQUENCY = 100
 DEFAULT_ALBUM_REFRESH_HOURS = 1     # hours between full album metadata refreshes
 
 # Extra state attributes

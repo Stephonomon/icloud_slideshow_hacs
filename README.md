@@ -123,6 +123,9 @@ integration's options. Then:
   there is no 720p).
 - Each video gets the same time on screen as a photo. Longer ones are cut off
   at the rotation interval and shorter ones loop.
+- Set **Video frequency** to make every Nth item a video: `5` shows four photos,
+  then a video. `0` (the default) mixes videos in with no fixed spacing, so they
+  come up as often as their share of the album.
 - If a video can't play, its still frame stays up until the next rotation.
 - Nothing is streamed while the page is hidden.
 - Built-in cards show the still frame only.

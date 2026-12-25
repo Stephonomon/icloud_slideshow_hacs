@@ -27,9 +27,11 @@ from .const import (
     CONF_INCLUDE_VIDEOS,
     CONF_SCAN_INTERVAL,
     CONF_SLIDESHOW_MODE,
+    CONF_VIDEO_FREQUENCY,
     DEFAULT_ALBUM_REFRESH_HOURS,
     DEFAULT_INCLUDE_VIDEOS,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_VIDEO_FREQUENCY,
     DOMAIN,
     MEDIA_TYPE_IMAGE,
     MEDIA_TYPE_VIDEO,
@@ -66,7 +68,8 @@ class ICloudAlbumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_album_refresh: float | None = None
 
         # Slideshow state
-        self._seq_index: int = 0
+        self._seq_index: dict[str, int] = {}
+        self._items_since_video: int = 0
         self._last_guid: str | None = None
 
         # Current frame
@@ -164,26 +167,43 @@ class ICloudAlbumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._video_count = sum(is_video(p) for p in self._photos)
             self._last_album_refresh = now
-            self._seq_index = 0
+            self._seq_index = {}
             _LOGGER.info(
                 "iCloud album refreshed: %d items available", len(self._photos)
             )
 
     def _next_photo(self) -> dict[str, Any]:
-        """Pick the next photo according to the configured slideshow mode."""
+        """Pick the next item, spacing videos out if a frequency is set."""
+        frequency = int(
+            self._get_option(CONF_VIDEO_FREQUENCY, DEFAULT_VIDEO_FREQUENCY)
+        )
+
+        # Spacing only makes sense when there are both photos and videos
+        if frequency <= 0 or not 0 < self._video_count < len(self._photos):
+            return self._pick(self._photos, "all")
+
+        # Count picks rather than successful downloads, so a video that fails
+        # to load doesn't hold up the photos behind it.
+        if self._items_since_video >= frequency - 1:
+            self._items_since_video = 0
+            return self._pick([p for p in self._photos if is_video(p)], "videos")
+
+        self._items_since_video += 1
+        return self._pick([p for p in self._photos if not is_video(p)], "photos")
+
+    def _pick(self, items: list[dict[str, Any]], pool: str) -> dict[str, Any]:
+        """Pick from a pool of items according to the slideshow mode."""
         mode = self._get_option(CONF_SLIDESHOW_MODE, MODE_RANDOM)
 
         if mode == MODE_SEQUENTIAL:
-            photo = self._photos[self._seq_index % len(self._photos)]
-            self._seq_index += 1
-            return photo
+            index = self._seq_index.get(pool, 0)
+            self._seq_index[pool] = index + 1
+            return items[index % len(items)]
 
-        # Random mode — avoid immediate repeat when there are multiple photos
-        if len(self._photos) > 1 and self._last_guid:
-            candidates = [
-                p for p in self._photos if p.get("photoGuid") != self._last_guid
-            ]
+        # Random mode — avoid immediate repeat when there are multiple items
+        if len(items) > 1 and self._last_guid:
+            candidates = [p for p in items if p.get("photoGuid") != self._last_guid]
             if candidates:
                 return random.choice(candidates)
 
-        return random.choice(self._photos)
+        return random.choice(items)

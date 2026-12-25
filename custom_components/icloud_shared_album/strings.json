@@ -10,7 +10,8 @@
           "scan_interval": "Photo rotation interval (seconds)",
           "slideshow_mode": "Slideshow mode",
           "image_quality": "Image quality",
-          "include_videos": "Include videos"
+          "include_videos": "Include videos",
+          "video_frequency": "Video frequency"
         },
         "data_description": {
           "name": "A friendly name for this album, e.g. \"Family Photos\" or \"Living Room Slideshow\". Leave blank to auto-generate one.",
@@ -18,7 +19,8 @@
           "scan_interval": "How often (in seconds) the displayed photo rotates. Minimum 5 s, default 15 s.",
           "slideshow_mode": "Whether photos are shown in a random order or sequentially.",
           "image_quality": "Larger sizes look better but take longer to download.",
-          "include_videos": "Also play the album's videos, muted, in the iCloud Slideshow card. Other cards show a still frame instead."
+          "include_videos": "Also play the album's videos, muted, in the iCloud Slideshow card. Other cards show a still frame instead.",
+          "video_frequency": "Make every Nth item a video. For example, 5 shows four photos, then a video. 0 mixes videos in with no fixed spacing. Only used when videos are included."
         }
       }
     },
@@ -39,13 +41,15 @@
           "scan_interval": "Photo rotation interval (seconds)",
           "slideshow_mode": "Slideshow mode",
           "image_quality": "Image quality",
-          "include_videos": "Include videos"
+          "include_videos": "Include videos",
+          "video_frequency": "Video frequency"
         },
         "data_description": {
           "scan_interval": "How often (in seconds) the displayed photo rotates. Minimum 5 s, default 15 s.",
           "slideshow_mode": "Whether photos are shown in a random order or sequentially.",
           "image_quality": "Larger sizes look better but take longer to download.",
-          "include_videos": "Also play the album's videos, muted, in the iCloud Slideshow card. Other cards show a still frame instead."
+          "include_videos": "Also play the album's videos, muted, in the iCloud Slideshow card. Other cards show a still frame instead.",
+          "video_frequency": "Make every Nth item a video. For example, 5 shows four photos, then a video. 0 mixes videos in with no fixed spacing. Only used when videos are included."
         }
       }
     }
