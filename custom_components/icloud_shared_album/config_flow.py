@@ -29,10 +29,13 @@ from .const import (
     CONF_NAME,
     CONF_SCAN_INTERVAL,
     CONF_SLIDESHOW_MODE,
+    CONF_VIDEO_FREQUENCY,
     DEFAULT_INCLUDE_VIDEOS,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_VIDEO_FREQUENCY,
     DOMAIN,
     MAX_SCAN_INTERVAL,
+    MAX_VIDEO_FREQUENCY,
     MIN_SCAN_INTERVAL,
     MODE_RANDOM,
     MODE_SEQUENTIAL,
@@ -104,6 +107,16 @@ def _user_schema(
     fields[vol.Optional(CONF_INCLUDE_VIDEOS, default=defaults.get(CONF_INCLUDE_VIDEOS, DEFAULT_INCLUDE_VIDEOS))] = (
         BooleanSelector()
     )
+    fields[vol.Optional(CONF_VIDEO_FREQUENCY, default=defaults.get(CONF_VIDEO_FREQUENCY, DEFAULT_VIDEO_FREQUENCY))] = (
+        NumberSelector(
+            NumberSelectorConfig(
+                min=0,
+                max=MAX_VIDEO_FREQUENCY,
+                step=1,
+                mode=NumberSelectorMode.BOX,
+            )
+        )
+    )
     return vol.Schema(fields)
 
 
@@ -159,6 +172,9 @@ class ICloudSharedAlbumConfigFlow(
                                 CONF_SLIDESHOW_MODE: user_input.get(CONF_SLIDESHOW_MODE, MODE_RANDOM),
                                 CONF_IMAGE_QUALITY: user_input.get(CONF_IMAGE_QUALITY, QUALITY_ORIGINAL),
                                 CONF_INCLUDE_VIDEOS: include_videos,
+                                CONF_VIDEO_FREQUENCY: int(
+                                    user_input.get(CONF_VIDEO_FREQUENCY, DEFAULT_VIDEO_FREQUENCY)
+                                ),
                             },
                         )
 
@@ -197,6 +213,7 @@ class ICloudSharedAlbumOptionsFlow(config_entries.OptionsFlow):
         """Handle the options form."""
         if user_input is not None:
             user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+            user_input[CONF_VIDEO_FREQUENCY] = int(user_input[CONF_VIDEO_FREQUENCY])
             return self.async_create_entry(title="", data=user_input)
 
         current = {
@@ -215,6 +232,10 @@ class ICloudSharedAlbumOptionsFlow(config_entries.OptionsFlow):
             CONF_INCLUDE_VIDEOS: self._config_entry.options.get(
                 CONF_INCLUDE_VIDEOS,
                 self._config_entry.data.get(CONF_INCLUDE_VIDEOS, DEFAULT_INCLUDE_VIDEOS),
+            ),
+            CONF_VIDEO_FREQUENCY: self._config_entry.options.get(
+                CONF_VIDEO_FREQUENCY,
+                self._config_entry.data.get(CONF_VIDEO_FREQUENCY, DEFAULT_VIDEO_FREQUENCY),
             ),
         }
 
