@@ -44,7 +44,7 @@ MEDIA_TYPE_IMAGE = "image"
 MEDIA_TYPE_VIDEO = "video"
 
 # Bundled Lovelace card
-CARD_VERSION = "1.3.0"
+CARD_VERSION = "1.4.1"
 CARD_FILENAME = "icloud-slideshow-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 
