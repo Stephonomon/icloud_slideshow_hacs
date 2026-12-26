@@ -9,7 +9,7 @@
  * automatically — no Lovelace resource entry needed.
  */
 
-const CARD_VERSION = "1.3.0";
+const CARD_VERSION = "1.4.1";
 const CARD_TAG = "icloud-slideshow-card";
 
 const DEFAULTS = {
@@ -52,6 +52,8 @@ const TEMPLATE = `
       background: rgba(0, 0, 0, 0.35);
       box-shadow: inset 0 0 0 9999px rgba(255, 255, 255, 0.12);
       pointer-events: none;
+      z-index: 1;
+      will-change: transform;
     }
     .progress.bottom { bottom: 0; }
     .progress.top { top: 0; }
@@ -194,6 +196,12 @@ class ICloudSlideshowCard extends HTMLElement {
       c.progress_position === "top" ? "top" : "bottom"
     }`;
     this._progress.hidden = c.show_progress === false;
+
+    // Some Android kiosk browsers draw video above everything on the page,
+    // whatever its z-index. Keep the video clear of the progress bar instead.
+    const barHeight = this._progress.hidden ? 0 : Number(c.progress_height) || 0;
+    this._video.style.height = `calc(100% - ${barHeight}px)`;
+    this._video.style.top = c.progress_position === "top" ? `${barHeight}px` : "0";
     this._frame.classList.toggle("tappable", c.tap_action !== "none");
   }
 
